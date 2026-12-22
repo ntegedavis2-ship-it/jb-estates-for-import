@@ -1,0 +1,455 @@
+{
+  "entities": {
+    "Property": {
+      "title": "Property",
+      "description": "A JB Estates property (e.g., Terracourts, Josen Bunga, Hillcrest, Pretoria West) scoping all units and operational records.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-z0-9_\\-]+$" },
+        "currency": { "type": "string", "enum": ["UGX", "ZAR"] },
+        "jacuzziEnabled": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "jacuzziEnabled", "active", "sortOrder", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized admin, manager, or staff account for JB Estates with role, per-property access list, and granular RBAC permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 60, "pattern": "^[a-z0-9._\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "manager", "staff", "worker"] },
+        "propertyIds": {
+          "type": "array",
+          "description": "Single assigned property ID for non-admin staff/managers. Admins automatically access all properties."
+        },
+        "active": { "type": "boolean" },
+        "permissions": { "type": "object", "description": "Granular feature permissions map" },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "permissions", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Owner-created invitation assigning role, property access, and granular permissions to a Google email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "manager", "staff", "worker"] },
+        "propertyIds": {
+          "type": "array",
+          "description": "Single assigned property ID for invited non-admin staff/managers."
+        },
+        "permissions": { "type": "object", "description": "Granular feature permissions map" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"] },
+        "invitedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "permissions", "status", "invitedBy", "createdAt", "updatedAt"]
+    },
+    "AccessRequest": {
+      "title": "AccessRequest",
+      "description": "Pending staff access request submitted by an authenticated Google user awaiting owner approval.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "note", "status", "createdAt", "updatedAt"]
+    },
+    "ApartmentUnit": {
+      "title": "ApartmentUnit",
+      "description": "An Apartment (serviced/nightly) or Rental (unfurnished/monthly) unit belonging to a JB Estates property.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "unitType": { "type": "string", "enum": ["serviced", "unfurnished"] },
+        "floor": { "type": "number" },
+        "bedrooms": { "type": "number" },
+        "maxGuests": { "type": "number" },
+        "nightlyRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["available", "occupied", "cleaning", "maintenance"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "floor", "bedrooms", "maxGuests", "nightlyRate", "status", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Resident or guest stay reservation with payment method, extensions, room transfers, and edit audit tracking.",
+      "type": "object",
+      "properties": {
+        "unitId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "guestName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "guestEmail": { "type": "string", "maxLength": 200 },
+        "guestPhone": { "type": "string", "maxLength": 60 },
+        "checkIn": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "checkOut": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "nights": { "type": "number" },
+        "guestCount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "credit_card", "bank_transfer", "credit_tab"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "partial", "pending_credit", "refunded"] },
+        "status": { "type": "string", "enum": ["confirmed", "checked_in", "checked_out", "cancelled"] },
+        "loggedBy": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "transferredToUnitName": { "type": "string", "maxLength": 80 },
+        "transferredToBookingId": { "type": "string", "maxLength": 128 },
+        "transferredFromUnitName": { "type": "string", "maxLength": 80 },
+        "transferredFromBookingId": { "type": "string", "maxLength": 128 },
+        "saleDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "extendedFromBookingId": { "type": "string", "maxLength": 128 },
+        "extendedToBookingId": { "type": "string", "maxLength": 128 },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string", "maxLength": 120 },
+        "deletedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "duplicateFlag": { "type": "boolean" },
+        "duplicateReason": { "type": "string", "maxLength": 400 },
+        "duplicateClearedBy": { "type": "string", "maxLength": 120 },
+        "editFlag": { "type": "boolean" },
+        "lastEditedBy": { "type": "string", "maxLength": 120 },
+        "lastEditedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedAt": { "type": "string", "format": "date-time" },
+        "lastEditSummary": { "type": "string", "maxLength": 600 },
+        "editClearedBy": { "type": "string", "maxLength": 120 },
+        "previousSnapshot": { "type": "object", "description": "Pre-edit snapshot enabling Admin restore." },
+        "editLinkedCreatedId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["unitId", "unitName", "guestName", "checkIn", "checkOut", "nights", "totalAmount", "amountPaid", "paymentMethod", "paymentStatus", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "HotTubBooking": {
+      "title": "HotTubBooking",
+      "description": "Optional per-property Jacuzzi time-slot reservation and sanitation tracking.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "startTime": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$", "maxLength": 5 },
+        "endTime": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$", "maxLength": 5 },
+        "unitId": { "type": "string", "maxLength": 128 },
+        "unitName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "guestName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "guestCount": { "type": "number" },
+        "fee": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["complimentary", "cash", "credit_card", "credit_tab"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending_credit", "complimentary"] },
+        "status": { "type": "string", "enum": ["booked", "in_use", "completed", "cancelled"] },
+        "sanitized": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string", "maxLength": 120 },
+        "deletedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "duplicateFlag": { "type": "boolean" },
+        "duplicateReason": { "type": "string", "maxLength": 400 },
+        "duplicateClearedBy": { "type": "string", "maxLength": 120 },
+        "editFlag": { "type": "boolean" },
+        "lastEditedBy": { "type": "string", "maxLength": 120 },
+        "lastEditedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedAt": { "type": "string", "format": "date-time" },
+        "lastEditSummary": { "type": "string", "maxLength": 600 },
+        "editClearedBy": { "type": "string", "maxLength": 120 },
+        "previousSnapshot": { "type": "object", "description": "Pre-edit snapshot enabling Admin restore." },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "startTime", "endTime", "unitName", "guestName", "fee", "paymentMethod", "paymentStatus", "status", "sanitized", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Categorized property expense tracking cash outflows and unpaid vendor credit.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "credit_card", "bank_transfer", "credit_account"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "unpaid_credit"] },
+        "vendor": { "type": "string", "maxLength": 160 },
+        "lineItems": { "type": "array", "description": "Optional itemized breakdown of what was paid for (max 30 rows)." },
+        "repairDuration": { "type": "string", "maxLength": 80 },
+        "maintenanceTicketId": { "type": "string", "maxLength": 128 },
+        "loggedBy": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string", "maxLength": 120 },
+        "deletedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "duplicateFlag": { "type": "boolean" },
+        "duplicateReason": { "type": "string", "maxLength": 400 },
+        "duplicateClearedBy": { "type": "string", "maxLength": 120 },
+        "editFlag": { "type": "boolean" },
+        "lastEditedBy": { "type": "string", "maxLength": 120 },
+        "lastEditedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedAt": { "type": "string", "format": "date-time" },
+        "lastEditSummary": { "type": "string", "maxLength": 600 },
+        "editClearedBy": { "type": "string", "maxLength": 120 },
+        "previousSnapshot": { "type": "object", "description": "Pre-edit snapshot enabling Admin restore." },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "date", "paymentMethod", "paymentStatus", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Resident and guest CRM profile scoped to a JB Estates property.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "idNumber": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 300 },
+        "preferences": { "type": "string", "maxLength": 1000 },
+        "vip": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string", "maxLength": 120 },
+        "deletedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "editFlag": { "type": "boolean" },
+        "lastEditedBy": { "type": "string", "maxLength": 120 },
+        "lastEditedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedAt": { "type": "string", "format": "date-time" },
+        "lastEditSummary": { "type": "string", "maxLength": 600 },
+        "editClearedBy": { "type": "string", "maxLength": 120 },
+        "previousSnapshot": { "type": "object", "description": "Pre-edit snapshot enabling Admin restore." },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MaintenanceTicket": {
+      "title": "MaintenanceTicket",
+      "description": "Property or unit maintenance issue log.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "waiting_parts", "resolved"] },
+        "assignedContact": { "type": "string", "maxLength": 160 },
+        "estimatedCost": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string", "maxLength": 120 },
+        "deletedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "editFlag": { "type": "boolean" },
+        "lastEditedBy": { "type": "string", "maxLength": 120 },
+        "lastEditedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedAt": { "type": "string", "format": "date-time" },
+        "lastEditSummary": { "type": "string", "maxLength": 600 },
+        "editClearedBy": { "type": "string", "maxLength": 120 },
+        "previousSnapshot": { "type": "object", "description": "Pre-edit snapshot enabling Admin restore." },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "location", "priority", "status", "estimatedCost", "createdBy", "createdAt", "updatedAt"]
+    },
+    "KeyContact": {
+      "title": "KeyContact",
+      "description": "Essential vendor, contractor, or emergency contact for a JB Estates property.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "company": { "type": "string", "maxLength": 160 },
+        "trade": { "type": "string", "enum": ["plumbing", "electrical", "hot_tub", "hvac", "locksmith", "housekeeping", "security", "general", "emergency"] },
+        "phone": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 200 },
+        "isEmergency": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "isDeleted": { "type": "boolean" },
+        "deletedBy": { "type": "string", "maxLength": 120 },
+        "deletedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "editFlag": { "type": "boolean" },
+        "lastEditedBy": { "type": "string", "maxLength": 120 },
+        "lastEditedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastEditedAt": { "type": "string", "format": "date-time" },
+        "lastEditSummary": { "type": "string", "maxLength": 600 },
+        "editClearedBy": { "type": "string", "maxLength": 120 },
+        "previousSnapshot": { "type": "object", "description": "Pre-edit snapshot enabling Admin restore." },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "trade", "phone", "isEmergency", "createdBy", "createdAt", "updatedAt"]
+    },
+    "BackupLog": {
+      "title": "BackupLog",
+      "description": "Append-only audit record of local/cloud backup exports and restores for a property.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["local_json", "csv_export", "local_storage_sync", "json_restore"] },
+        "recordCount": { "type": "number" },
+        "performedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "performedByName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "recordCount", "performedBy", "performedByName", "notes", "createdAt"]
+    },
+    "CustomExpenseCategory": {
+      "title": "CustomExpenseCategory",
+      "description": "Property-specific custom expense category synced across staff devices.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "createdBy", "createdAt"]
+    },
+    "StaffVaultEntry": {
+      "title": "StaffVaultEntry",
+      "description": "Owner-only client-side AES-256-GCM encrypted staff login credential entry.",
+      "type": "object",
+      "properties": {
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["meta", "credential"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffUid": { "type": "string", "maxLength": 128 },
+        "ciphertext": { "type": "string", "minLength": 16, "maxLength": 2000 },
+        "iv": { "type": "string", "minLength": 12, "maxLength": 64 },
+        "salt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "version": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entryId", "kind", "ownerUid", "staffUid", "ciphertext", "iv", "salt", "version", "createdAt", "updatedAt"]
+    },
+    "PublicAvailability": {
+      "title": "PublicAvailability",
+      "description": "Anonymous public read-only availability snapshot per property containing only unit catalog info and upcoming booked date ranges (zero guest PII).",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "property": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "version": { "type": "number" },
+        "rooms": { "type": "array", "description": "Up to 100 unit catalog entries." },
+        "bookedRanges": { "type": "array", "description": "Up to 500 anonymous booked date ranges." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docId", "propertyId", "property", "version", "rooms", "bookedRanges", "updatedAt"]
+    },
+    "DailyChecklist": {
+      "title": "DailyChecklist",
+      "description": "Daily property operations checklist keyed by YYYY-MM-DD with task completion metadata, optional Yaka meter reading, and management notes.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "tasks": { "type": "object", "description": "Map of taskId to completion record { done, by, at } (max 30 tasks)." },
+        "yakaUnits": { "type": "string", "maxLength": 40 },
+        "managementNote": { "type": "string", "maxLength": 2000 },
+        "managementNoteBy": { "type": "string", "maxLength": 120 },
+        "managementNoteAt": { "type": "string", "maxLength": 40 },
+        "lastUpdatedBy": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lastUpdatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "tasks", "managementNote", "lastUpdatedBy", "lastUpdatedByUid", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/staff/{uid}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Authorized JB Estates team members with role (admin/manager/staff), assigned propertyIds, and granular feature permissions."
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Owner-issued email invitations that bootstrap staff permissions and property assignments upon Google login."
+    },
+    "/accessRequests/{uid}": {
+      "schema": { "$ref": "#/entities/AccessRequest" },
+      "description": "Pending access requests from uninvited Google accounts."
+    },
+    "/staffVault/{entryId}": {
+      "schema": { "$ref": "#/entities/StaffVaultEntry" },
+      "description": "Owner-only zero-knowledge encrypted staff credential vault."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "JB Estates property records (Terracourts, Josen Bunga, Hillcrest, Pretoria West) including currency (UGX/ZAR) and optional Jacuzzi toggle."
+    },
+    "/properties/{propertyId}/units/{unitId}": {
+      "schema": { "$ref": "#/entities/ApartmentUnit" },
+      "description": "Apartments (serviced) and Rentals (unfurnished) inventory scoped to a property."
+    },
+    "/properties/{propertyId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Unit stay reservations scoped to a property."
+    },
+    "/properties/{propertyId}/hotTubBookings/{slotId}": {
+      "schema": { "$ref": "#/entities/HotTubBooking" },
+      "description": "Optional Jacuzzi time-slot reservations scoped to a property."
+    },
+    "/properties/{propertyId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Categorized property expenses with cash and credit account tracking."
+    },
+    "/properties/{propertyId}/expenseCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CustomExpenseCategory" },
+      "description": "Property-specific custom expense categories."
+    },
+    "/properties/{propertyId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Resident and guest CRM database scoped to a property."
+    },
+    "/properties/{propertyId}/maintenanceTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/MaintenanceTicket" },
+      "description": "Maintenance issues and work orders scoped to a property."
+    },
+    "/properties/{propertyId}/keyContacts/{contactId}": {
+      "schema": { "$ref": "#/entities/KeyContact" },
+      "description": "Key contractors and emergency maintenance contacts scoped to a property."
+    },
+    "/properties/{propertyId}/dailyChecklists/{dateIso}": {
+      "schema": { "$ref": "#/entities/DailyChecklist" },
+      "description": "Daily staff checklist records keyed by YYYY-MM-DD scoped to a property."
+    },
+    "/properties/{propertyId}/backupLogs/{logId}": {
+      "schema": { "$ref": "#/entities/BackupLog" },
+      "description": "Append-only backup and restore history scoped to a property."
+    },
+    "/publicAvailability/{propertyId}": {
+      "schema": { "$ref": "#/entities/PublicAvailability" },
+      "description": "Per-property public read-only anonymous availability feed (zero guest PII)."
+    }
+  }
+}
